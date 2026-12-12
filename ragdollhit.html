@@ -1,88 +1,166 @@
-
+<!DOCTYPE html>
 <html lang="en-us">
-  <head>
-    <script
-      async=""
-      src="https://www.googletagmanager.com/gtag/js?id=G-L7856P3VNT"
-    ></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag("js", new Date());
-      gtag("config", "G-L7856P3VNT");
-    </script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ragdoll Hit</title>
 
-    <base
-      href="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/"
-    />
-    <script>
-      window.fileMergerConfig = {
-        files: [
-          {
-            name: "959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
-            parts: 1,
-          },
-          {
-            name: "f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
-            parts: 2,
-          },
-          {
-            name: "3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
-            parts: 1,
-          },
-        ],
-        basePath: "Build/",
-        debug: true,
-      };
-    </script>
-    <script src="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/merge.js"></script>
-    <script>
-      window.config = {
-        loader: "unity-2020",
-        debug: false,
-        maxRatio: 24 / 9,
-        minRatio: 9 / 24,
-        title: "Ragdoll Hit",
-        thumbnail: "thumbnail.png",
-        numScreenshots: 4,
-        unityVersion: "2022.3.6f1",
-        unityWebglBuildUrl: "",
-        fileSize: 9,
-        cachedDecompressedFileSizes: {
-          "3276aa7c11496bcc48eb6908f112f0c3.js.unityweb": 66682,
-          "959bf1c60308f1c34bf072f43c3c17d4.data.unityweb": 4377721,
-          "f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb": 5105161,
-          "v84.loader.js": 114199,
+
+  <base href="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/">
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #4D4D4D;
+    }
+    #unity-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      background: #4D4D4D;
+    }
+    #loading {
+      position: absolute;
+      color: white;
+      font: 14px Arial, sans-serif;
+    }
+  </style>
+
+  <script>
+
+    try {
+      Object.defineProperty(document, "URL", {
+        configurable: true,
+        get: function () {
+          return document.baseURI || "https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/";
+        }
+      });
+    } catch (e) {
+      console.warn("Could not patch document.URL", e);
+    }
+
+
+    try {
+      if (window.location && window.location.protocol === "about:") {
+        Object.defineProperty(window, "location", {
+          configurable: true,
+          value: {
+            ...window.location,
+            href: document.baseURI,
+            origin: "https://cdn.gitdelivr.in",
+            protocol: "https:",
+            host: "cdn.gitdelivr.in",
+            hostname: "cdn.gitdelivr.in",
+            pathname: "/gh/bubbls/UGS-Assets@main/ragdoll-hit/",
+            search: "",
+            hash: ""
+          }
+        });
+      }
+    } catch (e) { /* some environments lock location */ }
+  </script>
+
+  <script>
+    window.fileMergerConfig = {
+      files: [
+        {
+          name: "959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
+          parts: 1
         },
-        metadata: {
-          poki_template_version: 1,
-          background_color: "#4D4D4D",
-          code_filename: "f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
-          company_name: "Ericetto",
-          data_filename: "959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
-          decompression_fallback: "Brotli",
-          development_player: "false",
-          framework_filename: "3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
-          height: "600",
-          loader_filename: "v84.loader.js",
-          product_name: "Ragdoll Hit",
-          product_version: "0.1",
-          splash_screen_style: "Dark",
-          unity_version: "2022.3.6f1",
-          use_data_caching: "true",
-          use_threads: "false",
-          use_wasm: "true",
-          use_webgl_1_0: "true",
-          use_webgl_2_0: "true",
-          width: "960",
+        {
+          name: "f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
+          parts: 2
         },
+        {
+          name: "3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
+          parts: 1
+        }
+      ],
+      basePath: "Build/",
+      debug: false
+    };
+  </script>
+
+
+  <script src="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/merge.js"></script>
+  <script src="https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/MobileDetect.js"></script>
+
+  <script>
+
+    window.initPokiBridge = window.initPokiBridge || function () {};
+  </script>
+</head>
+
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas"></canvas>
+  </div>
+  <div id="loading">Loading Ragdoll Hit...</div>
+
+  <script>
+    const canvas = document.getElementById("unity-canvas");
+    const loading = document.getElementById("loading");
+
+    const BASE = "https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@main/ragdoll-hit/";
+
+    const unityConfig = {
+      dataUrl: BASE + "Build/959bf1c60308f1c34bf072f43c3c17d4.data.unityweb",
+      frameworkUrl: BASE + "Build/3276aa7c11496bcc48eb6908f112f0c3.js.unityweb",
+      codeUrl: BASE + "Build/f23c0f3f40a28f1adce731399dde22aa.wasm.unityweb",
+      streamingAssetsUrl: BASE + "StreamingAssets",
+      companyName: "Ericetto",
+      productName: "Ragdoll Hit",
+      productVersion: "0.1",
+      matchWebGLToCanvasSize: true,
+      devicePixelRatio: window.devicePixelRatio || 1
+    };
+
+    function startUnity() {
+      if (typeof MobileDetect === "undefined") {
+        loading.textContent = "MobileDetect.js failed to load.";
+        console.error("MobileDetect.js did not define MobileDetect.");
+        return;
+      }
+
+      const loader = document.createElement("script");
+      loader.src = BASE + "Build/v84.loader.js";
+
+      loader.onload = () => {
+        createUnityInstance(canvas, unityConfig, (progress) => {
+          loading.textContent =
+            "Loading Ragdoll Hit... " + Math.round(progress * 100) + "%";
+        }).then((instance) => {
+          loading.remove();
+          window.unityInstance = instance;
+        }).catch((error) => {
+          loading.textContent = "Failed to load game.";
+          console.error("Unity initialization failed:", error);
+        });
       };
-    </script>
-    <script src="MobileDetect.js"></script>
-  </head>
-  <body>
-    <script src="master-loader.js"></script>
-  </body>
+
+      loader.onerror = () => {
+        loading.textContent = "Failed to load Unity loader.";
+        console.error("Could not load Build/v84.loader.js");
+      };
+
+      document.body.appendChild(loader);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startUnity, { once: true });
+    } else {
+      startUnity();
+    }
+  </script>
+</body>
 </html>

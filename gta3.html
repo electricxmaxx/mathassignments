@@ -1,9 +1,4 @@
-<!--
-Grand Theft Auto 3 downloaded from gn-math! at 11/17/2026
 
-https://gn-math.dev
-https://discord.gg/gn-math
--->
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -11,13 +6,12 @@ https://discord.gg/gn-math
       href="https://cdn.jsdelivr.net/gh/larpinguser/HelloWorldScriptBasicFunctionCSharpIsCool@main/"
     />
     <style>
-      body {
-        margin: 0;
+      * { margin: 0; padding: 0; }
+      html, body {
         background: #000;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
+        color: #fff;
+        font-family: monospace;
+        height: 100%;
         overflow: hidden;
       }
       canvas.emscripten {
@@ -27,17 +21,104 @@ https://discord.gg/gn-math
         image-rendering: auto;
       }
       #loading {
+        position: fixed;
+        inset: 0;
+        background: #000;
         color: #fff;
-        font: 14px monospace;
+        font-family: monospace;
+        z-index: 10;
+      }
+      #loading.hidden { display: none; }
+      #asset-list {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        font-size: 13px;
+        line-height: 1.4;
+        max-height: calc(100% - 80px);
+        overflow: hidden;
+        white-space: pre;
+      }
+      #progress-center {
         position: absolute;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
+        font-size: 18px;
+        text-align: center;
+        white-space: nowrap;
       }
     </style>
   </head>
   <body>
-    <div id="loading">Loading GTA III...</div>
+    <div id="loading">
+      <div id="asset-list"></div>
+      <div id="progress-center">0 / ?</div>
+    </div>
+    <script>
+      (function () {
+        var listEl = document.getElementById("asset-list");
+        var progressEl = document.getElementById("progress-center");
+        var loadingEl = document.getElementById("loading");
+        var lines = [];
+        var maxLines = 40;
+        var totalBytes = 0;
+        var partsDone = 0;
+        var partsKnown = 0;
+
+        function fmtBytes(n) {
+          if (n < 1024) return n + " B";
+          if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+          return (n / 1048576).toFixed(2) + " MB";
+        }
+
+        function renderList() {
+          listEl.textContent = lines.join("\n");
+        }
+
+        function updateProgress() {
+          var totalLabel = partsKnown > 0 ? String(partsKnown) : "?";
+          var bytes = totalBytes > 0 ? "  (" + fmtBytes(totalBytes) + ")" : "";
+          progressEl.textContent = partsDone + " / " + totalLabel + bytes;
+        }
+
+        window.__loader = {
+          log: function (msg) {
+            lines.push(msg);
+            while (lines.length > maxLines) lines.shift();
+            renderList();
+          },
+          setStatus: function (text) {
+            if (text) {
+              if (lines[lines.length - 1] !== text) {
+                lines.push(text);
+                while (lines.length > maxLines) lines.shift();
+                renderList();
+              }
+            }
+          },
+          hide: function () {
+            if (loadingEl) loadingEl.classList.add("hidden");
+          },
+          addBytes: function (n) {
+            totalBytes += n;
+            updateProgress();
+          },
+          partDone: function () {
+            partsDone++;
+            if (partsDone > partsKnown) partsKnown = partsDone;
+            updateProgress();
+          },
+          setPartsKnown: function (n) {
+            partsKnown = n;
+            updateProgress();
+          },
+        };
+
+        window.__loader.log("Starting…");
+        updateProgress();
+      })();
+    </script>
     <script>
       window.addEventListener("unhandledrejection", function (e) {
         if (
@@ -48,9 +129,12 @@ https://discord.gg/gn-math
           e.preventDefault();
           return;
         }
-        document.getElementById("loading").textContent =
+        var msg =
           "ERR: " +
           (e.reason && e.reason.message ? e.reason.message : e.reason);
+        if (window.__loader) {
+          window.__loader.log(msg);
+        }
       });
       (function () {
         var _rpl = Element.prototype.requestPointerLock;
@@ -67,23 +151,106 @@ https://discord.gg/gn-math
     <script>
       (function () {
         var ORIG_FETCH = window.fetch;
+
+        function urlString(url) {
+          if (typeof url === "string") return url;
+          if (url && typeof url.url === "string") return url.url;
+          try {
+            return String(url);
+          } catch (e) {
+            return "";
+          }
+        }
+
+        function basename(u) {
+          try {
+            var path = u.split("?")[0];
+            var parts = path.split("/");
+            return parts[parts.length - 1] || path;
+          } catch (e) {
+            return u;
+          }
+        }
+
         window.fetch = function (url, opts) {
+          var urlStr = urlString(url);
+          var baseName = basename(urlStr);
+
           if (
-            typeof url === "string" &&
-            /re3\.data$/i.test(url) &&
-            !/\.(chunk|part)/.test(url)
+            /re3\.data$/i.test(urlStr) ||
+            /^re3\.data$/i.test(baseName)
           ) {
+            if (window.__loader) {
+              window.__loader.log("re3.data → chunked download");
+            }
             return loadDataParts();
           }
+
+          if (window.__loader && baseName) {
+            if (
+              /\.(wasm|data|js|bin|pak|img|txd|dff|col|ide|ipl|dat|cfg|json)$/i.test(
+                baseName
+              ) ||
+              /re3/i.test(baseName)
+            ) {
+              window.__loader.log("fetch " + baseName);
+            }
+          }
+
           return ORIG_FETCH.call(this, url, opts);
         };
+
         async function loadDataParts() {
           var parts = [];
-          for (var i = 0; ; i++) {
-            var resp = await ORIG_FETCH.call(window, "re3.chunk." + i);
-            if (!resp.ok) break;
-            parts.push(await resp.arrayBuffer());
+          var i = 0;
+
+          if (window.__loader) {
+            window.__loader.log("Downloading re3.chunk.N …");
           }
+
+          for (; ; i++) {
+            var name = "re3.chunk." + i;
+
+            if (window.__loader) {
+              window.__loader.log("loading " + name);
+            }
+
+            var resp;
+            try {
+              resp = await ORIG_FETCH.call(window, name);
+            } catch (err) {
+              if (window.__loader) {
+                window.__loader.log("error " + name + ": " + err);
+              }
+              throw err;
+            }
+
+            if (!resp.ok) {
+              if (window.__loader) {
+                window.__loader.log(name + " end (HTTP " + resp.status + ")");
+              }
+              break;
+            }
+
+            var buf = await resp.arrayBuffer();
+            parts.push(buf);
+
+            if (window.__loader) {
+              window.__loader.addBytes(buf.byteLength);
+              window.__loader.partDone();
+              window.__loader.log(
+                "done " + name + " " + (buf.byteLength / 1048576).toFixed(2) + " MB"
+              );
+            }
+          }
+
+          if (window.__loader) {
+            window.__loader.setPartsKnown(parts.length);
+            window.__loader.log(
+              "combining " + parts.length + " chunks…"
+            );
+          }
+
           var total = parts.reduce(function (s, p) {
             return s + p.byteLength;
           }, 0);
@@ -93,13 +260,22 @@ https://discord.gg/gn-math
             combined.set(new Uint8Array(parts[pi]), offset);
             offset += parts[pi].byteLength;
           }
-          return new Response(combined, {
+
+          if (window.__loader) {
+            window.__loader.log(
+              "re3.data ready " + (total / 1048576).toFixed(2) + " MB"
+            );
+          }
+
+          return new Response(combined.buffer, {
             status: 200,
             headers: {
               "Content-Type": "application/octet-stream",
+              "Content-Length": String(total),
             },
           });
         }
+
         var origGetContext = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (type, attrs) {
           if (
@@ -113,6 +289,7 @@ https://discord.gg/gn-math
           return origGetContext.call(this, type, attrs);
         };
       })();
+
       Element.prototype.requestFullscreen =
         Element.prototype.webkitRequestFullscreen = function () {
           return Promise.reject(new DOMException("blocked"));
@@ -138,6 +315,7 @@ https://discord.gg/gn-math
           return false;
         },
       });
+
       (function () {
         var RealAC = window.AudioContext || window.webkitAudioContext;
         if (!RealAC) return;
@@ -165,7 +343,16 @@ https://discord.gg/gn-math
     <script>
       var Module = {
         preRun: [],
-        postRun: [],
+        postRun: [
+          function () {
+            if (window.__loader) {
+              window.__loader.log("running");
+              setTimeout(function () {
+                if (window.__loader) window.__loader.hide();
+              }, 400);
+            }
+          },
+        ],
         canvas: (function () {
           var canvas = document.getElementById("canvas");
           if (!canvas) {
@@ -177,25 +364,33 @@ https://discord.gg/gn-math
           return canvas;
         })(),
         setStatus: function (text) {
-          var loading = document.getElementById("loading");
-          if (loading) loading.textContent = text;
+          if (window.__loader && text) {
+            if (!/^Downloading data\.\.\./.test(text)) {
+              window.__loader.setStatus(text);
+            }
+          }
         },
         totalDependencies: 0,
         monitorRunDependencies: function (left) {
           this.totalDependencies = Math.max(this.totalDependencies, left);
-          Module.setStatus(
-            left
-              ? "Preparing... (" +
-                  (this.totalDependencies - left) +
-                  "/" +
-                  this.totalDependencies +
-                  ")"
-              : "",
-          );
+          var msg = left
+            ? "Preparing… (" +
+              (this.totalDependencies - left) +
+              "/" +
+              this.totalDependencies +
+              ")"
+            : "Dependencies ready";
+          Module.setStatus(msg);
         },
       };
-      Module.setStatus("Loading...");
+      Module.setStatus("Loading re3.js…");
     </script>
-    <script src="re3.js"></script>
+    <script
+      src="re3.js"
+      onload="if(window.__loader){window.__loader.log('re3.js loaded');}"
+      onerror="if(window.__loader){window.__loader.log('re3.js failed');}"
+    ></script>
   </body>
 </html>
+
+<!-- t=1797033394708 -->
