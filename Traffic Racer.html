@@ -1,11 +1,8 @@
-<!--
-Traffic Racer downloaded from gn-math! at 11/04/2026
 
-https://gn-math.dev
-https://discord.gg/gn-math
--->
 <html lang="en-us">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <script
       async=""
       src="https://www.googletagmanager.com/gtag/js?id=G-L7856P3VNT"
@@ -19,7 +16,7 @@ https://discord.gg/gn-math
       gtag("config", "G-L7856P3VNT");
     </script>
 
-    <base href="https://cdn.jsdelivr.net/gh/Loseless02/traffic-racer@main/" />
+    <base href="https://cdn.gitdelivr.in/gh/Loseless02/traffic-racer@main/" />
     <style>
       html,
       body {
@@ -82,7 +79,7 @@ https://discord.gg/gn-math
       LOADING...
     </div>
     <canvas id="unity-canvas"></canvas>
-    <script src="Build/7a2dbded24d57e056180125b1583e7c4.loader.js"></script>
+    <script src="https://cdn.gitdelivr.in/gh/Loseless02/traffic-racer@main/Build/7a2dbded24d57e056180125b1583e7c4.loader.js"></script>
     <script>
       var loadingText = document.querySelector("#loading-text");
       let totalBytes = 0;
@@ -145,17 +142,28 @@ https://discord.gg/gn-math
             .appendChild(phoneScreenFixer);
         }
         var hugeCanvas = document.querySelector("#unity-canvas");
-        createUnityInstance(hugeCanvas, {
+        await createUnityInstance(hugeCanvas, {
           dataUrl: dataUrl,
-          frameworkUrl: "Build/97bcf5a3640d35b4615548522a7c02fa.framework.js",
+          frameworkUrl: new URL(
+            "Build/97bcf5a3640d35b4615548522a7c02fa.framework.js",
+            document.baseURI
+          ).href,
           codeUrl: wasmUrl,
-          streamingAssetsUrl: "StreamingAssets",
+          streamingAssetsUrl: new URL("StreamingAssets", document.baseURI).href,
           companyName: "madkidgames.com",
           productName: "Traffic Racer",
           productVersion: "1.0",
         });
         loadingText.remove();
-      })();
+      })().catch((error) => {
+        console.error("Traffic Racer failed to load:", error);
+        loadingText.textContent = "GAME FAILED TO LOAD: " + (error?.message || error);
+        loadingText.style.color = "#ff5555";
+        loadingText.style.background = "none";
+        loadingText.style.webkitTextFillColor = "#ff5555";
+      });
     </script>
   </body>
 </html>
+
+<!-- t=1797377671643 -->

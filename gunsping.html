@@ -1,0 +1,113 @@
+<!--
+Gunspin downloaded from gn-math! at 12/15/2026
+
+https://gn-math.dev
+https://discord.gg/gn-math
+-->
+<html lang="en-us">
+  <head>
+    <base href="https://cdn.jsdelivr.net/gh/bubbls/gunspin/" />
+<script>
+(function(){
+  var CDN_BASE = "https://cdn.jsdelivr.net/gh/bubbls/gunspin/";
+
+  function makeStorage(){
+    var d = Object.create(null);
+    return {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+      setItem: function(k, v){ d[k] = String(v); },
+      removeItem: function(k){ delete d[k]; },
+      clear: function(){ d = Object.create(null); },
+      key: function(i){ return Object.keys(d)[i] || null; },
+      get length(){ return Object.keys(d).length; }
+    };
+  }
+  ["localStorage", "sessionStorage"].forEach(function(prop){
+    try {
+      var s = window[prop];
+      s.setItem("_t", "1");
+      s.removeItem("_t");
+    } catch (_) {
+      try {
+        Object.defineProperty(window, prop, { value: makeStorage(), configurable: true });
+      } catch (__) {}
+    }
+  });
+
+  if (window.history) {
+    ["pushState", "replaceState"].forEach(function(fn){
+      if (typeof window.history[fn] === "function") {
+        var orig = window.history[fn].bind(window.history);
+        window.history[fn] = function(){
+          try { return orig.apply(window.history, arguments); } catch (_) {}
+        };
+      }
+    });
+  }
+
+  if (typeof window.fetch === "function") {
+    var origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      var url = typeof input === "string" ? input : (input && input.url ? input.url : "");
+      if (url && !/^(?:https?:|data:|blob:|about:|javascript:|#)/i.test(url)) {
+        var resolved = CDN_BASE + url.replace(/^\.\//, "").replace(/^\//, "");
+        if (typeof Request !== "undefined" && input instanceof Request) {
+          input = new Request(resolved, input);
+        } else {
+          input = resolved;
+        }
+      }
+      return origFetch(input, init);
+    };
+  }
+})();
+</script>
+
+
+    
+    <link rel="shortcut icon" href="TemplateData/favicon.ico" />
+    <link rel="stylesheet" href="TemplateData/style.css" />
+    <script src="TemplateData/UnityProgress.js"></script>
+    <script src="Build/UnityLoader.js"></script>
+    <script>
+      window.gameInstance = UnityLoader.instantiate(
+        "unityContainer",
+        "Build/GunSpin%20WebGL%20FinalVersion.json",
+      );
+    </script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        background: black;
+      }
+      div#unityContainer {
+        margin: auto !important;
+        position: absolute !important;
+        left: 50%;
+        top: 50%;
+        -webkit-transform: translate(-50%, -50%);
+        transform: translate(-50%, -50%);
+        width: 720px;
+        height: 480px;
+        width: 150vh !important;
+        height: 100vh !important;
+      }
+      .footer {
+        display: none;
+      }
+    </style>
+  </head>
+  <body style="overflow: hidden">
+    <div class="webgl-content">
+      <div id="unityContainer"></div>
+      <div class="footer">
+        <div class="webgl-logo"></div>
+        <div class="fullscreen" onclick="gameInstance.SetFullscreen(1)"></div>
+        <div class="title">GunSpin</div>
+      </div>
+    </div>
+  </body>
+</html>

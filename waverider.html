@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wave Rider</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #222326;
+      font-family: system-ui, sans-serif;
+    }
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #222326;
+    }
+    #unity-loading-bar {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #unity-progress-bar-empty {
+      width: 240px;
+      height: 8px;
+      margin-top: 14px;
+      background: #3a3c44;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #unity-progress-bar-full {
+      width: 0%;
+      height: 100%;
+      background: #fccc00;
+      transition: width .15s linear;
+    }
+    #unity-progress-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #bbb;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+  <div id="unity-loading-bar">
+    <div>Loading…</div>
+    <div>Ported by netobj on discord</div>
+    <div id="unity-progress-bar-empty">
+      <div id="unity-progress-bar-full"></div>
+    </div>
+    <div id="unity-progress-text">0%</div>
+  </div>
+
+  <script src="https://cdn.gitdelivr.in/gh/4gamescontacting-alt/waverider@main/wave-rider-unity-assets/wave-rider-assets/wave-rider-v26101907.loader.js"></script>
+  <script>
+    (function () {
+      const ASSET_BASE =
+        "https://cdn.gitdelivr.in/gh/4gamescontacting-alt/waverider@main/wave-rider-unity-assets/wave-rider-assets/";
+
+      const canvas       = document.getElementById("unity-canvas");
+      const loadingBar   = document.getElementById("unity-loading-bar");
+      const progressFull = document.getElementById("unity-progress-bar-full");
+      const progressText = document.getElementById("unity-progress-text");
+
+
+      const config = {
+        dataUrl:            ASSET_BASE + "wave-rider-v26101907.data.unityweb",
+        frameworkUrl:       ASSET_BASE + "wave-rider-v26101907.framework.js.unityweb",
+        codeUrl:            ASSET_BASE + "wave-rider-v26101907.wasm.unityweb",
+        streamingAssetsUrl: ASSET_BASE + "StreamingAssets", // absolute!
+        companyName:        "WaveRider",
+        productName:        "Wave Rider",
+        productVersion:     "1.0",
+      };
+
+      createUnityInstance(canvas, config, (progress) => {
+        const pct = Math.round(progress * 100);
+        progressFull.style.width = pct + "%";
+        progressText.textContent = pct + "%";
+      }).then((unityInstance) => {
+        loadingBar.style.display = "none";
+        window.unityInstance = unityInstance;
+
+   
+        try { canvas.focus(); } catch (_) {}
+      }).catch((message) => {
+        loadingBar.style.display = "none";
+        console.error(message);
+        alert("Failed to load:\n" + message);
+      });
+    })();
+  </script>
+</body>
+</html>

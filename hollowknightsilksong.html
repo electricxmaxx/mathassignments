@@ -1,0 +1,372 @@
+<!--
+Hollow Knight: Silksong downloaded from gn-math! at 12/15/2026
+
+https://gn-math.dev
+https://discord.gg/gn-math
+-->
+<html lang="en-us">
+  <head>
+    <script
+      async=""
+      src="https://www.googletagmanager.com/gtag/js?id=G-L7856P3VNT"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-L7856P3VNT");
+    </script>
+
+    
+    <base
+      href="https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@master/"
+    />
+<script>
+(function(){
+  var PRIMARY_MASTER = "https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@master/";
+  var PRIMARY_LATEST = "https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@latest/";
+  var FALLBACK_MASTER = "https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/";
+  var FALLBACK_LATEST = "https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@latest/";
+  window.__hkActiveMaster = PRIMARY_MASTER;
+  window.__hkActiveLatest = PRIMARY_LATEST;
+
+  window.__hkResolve = function(u){
+    if (typeof u !== "string" || !u) return u;
+    if (/^(?:https?:|data:|blob:|about:|javascript:|#)/i.test(u)) return u;
+    return window.__hkActiveMaster + u.replace(/^\.\//, "").replace(/^\//, "");
+  };
+
+  window.__hkFallbackUrl = function(u){
+    if (typeof u !== "string") return u;
+    if (u.indexOf(PRIMARY_MASTER) === 0) return FALLBACK_MASTER + u.slice(PRIMARY_MASTER.length);
+    if (u.indexOf(PRIMARY_LATEST) === 0) return FALLBACK_LATEST + u.slice(PRIMARY_LATEST.length);
+    return u;
+  };
+
+  function makeStorage(){
+    var d = Object.create(null);
+    return {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+      setItem: function(k, v){ d[k] = String(v); },
+      removeItem: function(k){ delete d[k]; },
+      clear: function(){ d = Object.create(null); },
+      key: function(i){ return Object.keys(d)[i] || null; },
+      get length(){ return Object.keys(d).length; }
+    };
+  }
+  ["localStorage", "sessionStorage"].forEach(function(prop){
+    try {
+      var s = window[prop];
+      s.setItem("_t", "1");
+      s.removeItem("_t");
+    } catch (_) {
+      try {
+        Object.defineProperty(window, prop, { value: makeStorage(), configurable: true });
+      } catch (__) {}
+    }
+  });
+
+  if (window.history) {
+    ["pushState", "replaceState"].forEach(function(fn){
+      if (typeof window.history[fn] === "function") {
+        var orig = window.history[fn].bind(window.history);
+        window.history[fn] = function(){
+          try { return orig.apply(window.history, arguments); } catch (_) {}
+        };
+      }
+    });
+  }
+
+  var memCacheStore = Object.create(null);
+  function makeMemCache(){
+    return {
+      match: async function(req){
+        var key = typeof req === "string" ? req : (req && req.url ? req.url : "");
+        var clean = key.split("/").pop();
+        var val = memCacheStore[key] || memCacheStore[clean];
+        return val ? val.clone() : undefined;
+      },
+      put: async function(req, res){
+        var key = typeof req === "string" ? req : (req && req.url ? req.url : "");
+        var clean = key.split("/").pop();
+        memCacheStore[key] = res.clone();
+        memCacheStore[clean] = res.clone();
+      }
+    };
+  }
+
+  var hasRealCache = false;
+  if (typeof window.caches !== "undefined" && window.caches && typeof window.caches.open === "function") {
+    try {
+      var probe = window.caches.open("__hk_probe__");
+      if (probe && typeof probe.then === "function") {
+        probe.then(function(){ hasRealCache = true; }).catch(function(){ hasRealCache = false; });
+      }
+    } catch (_) {
+      hasRealCache = false;
+    }
+  }
+
+  var memCacheInstance = makeMemCache();
+  window.__hkOpenCache = async function(name){
+    if (hasRealCache) {
+      try {
+        return await window.caches.open(name);
+      } catch (_) {
+        hasRealCache = false;
+      }
+    }
+    return memCacheInstance;
+  };
+
+  window.__hkListCaches = async function(){
+    if (!hasRealCache) return [];
+    try {
+      return await window.caches.keys();
+    } catch (_) {
+      return [];
+    }
+  };
+
+  window.__hkDeleteCache = async function(name){
+    if (!hasRealCache) return false;
+    try {
+      return await window.caches.delete(name);
+    } catch (_) {
+      return false;
+    }
+  };
+})();
+</script>
+
+    <link rel="shortcut icon" href="TemplateData/favicon.ico" />
+    <link rel="stylesheet" href="https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@master/TemplateData/style.css" onerror="if(this.href!=='https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/TemplateData/style.css')this.href='https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/TemplateData/style.css'" />
+  </head>
+  <body>
+    <div
+      id="loading-text"
+      style="
+        color: white;
+        font-size: 48px;
+        font-family: cursive;
+        text-align: center;
+        margin-top: 20px;
+      "
+    >
+      LOADING...
+    </div>
+    <div id="unity-container">
+      <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
+      <div id="unity-loading-bar">
+        <div id="unity-logo"></div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+      </div>
+      <div id="unity-warning"></div>
+    </div>
+    <script src="https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@master/jszip.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/jszip.js';document.head.appendChild(s);"></script>
+
+    <script>
+      const loadingText = document.querySelector("#loading-text");
+      const CACHE_NAME = "hksilksongcache-v2";
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = async function (resource, options) {
+        let url = typeof resource === "string" ? resource : (resource && resource.url ? resource.url : "");
+        let cleanPath = url.split("/").pop();
+        const cache = await window.__hkOpenCache(CACHE_NAME);
+        const cachedResponse = await cache.match(cleanPath);
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        let resolved = window.__hkResolve(url);
+        let target = resource instanceof Request && resolved !== resource.url ? new Request(resolved, resource) : resolved;
+        let res = await originalFetch(target, options);
+        if (!res.ok && res.status === 404) {
+          let fb = window.__hkFallbackUrl(resolved);
+          if (fb !== resolved) {
+            res = await originalFetch(fb, options);
+          }
+        }
+        return res;
+      };
+      async function isCached() {
+        const cache = await window.__hkOpenCache(CACHE_NAME);
+        const done = await cache.match("CACHE_COMPLETE");
+        return !!done;
+      }
+      async function cleanupOldCaches() {
+        const cacheNames = await window.__hkListCaches();
+        await Promise.all(
+          cacheNames.map((name) => {
+            if (name !== CACHE_NAME && name.includes("hksilksong")) {
+              console.log("Deleting old cache:", name);
+              return window.__hkDeleteCache(name);
+            }
+          }),
+        );
+      }
+      async function unzipAndStore(zipBlob) {
+        if (!zipBlob) {
+          throw new Error("ZIP is missing");
+        }
+        loadingText.textContent = "EXTRACTING ASSETS...";
+        const zip = await JSZip.loadAsync(zipBlob);
+        const files = Object.values(zip.files).filter((f) => !f.dir);
+        const total = files.length;
+        const cache = await window.__hkOpenCache(CACHE_NAME);
+        let processed = 0;
+        const batchSize = 10;
+        for (let i = 0; i < files.length; i += batchSize) {
+          const batch = files.slice(i, i + batchSize);
+          await Promise.all(
+            batch.map(async (file) => {
+              try {
+                const blob = await file.async("blob");
+                await cache.put(file.name, new Response(blob));
+              } catch (e) {
+                console.error("Failed:", file.name, e);
+              }
+              processed++;
+              loadingText.textContent = `EXTRACTING ASSETS... (${processed}/${total})`;
+            }),
+          );
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        await cache.put("CACHE_COMPLETE", new Response("ok"));
+        console.log("Cache complete");
+      }
+      let loadedBytes = 0;
+      async function fetchWithProgress(url) {
+        const firstUrl = window.__hkResolve(url);
+        let response = await originalFetch(firstUrl);
+        if (!response.ok && response.status === 404) {
+          const fbUrl = window.__hkFallbackUrl(firstUrl);
+          if (fbUrl !== firstUrl) {
+            window.__hkActiveMaster = window.__hkActiveMaster.replace("gitdelivr.in", "jsdelivr.net");
+            response = await originalFetch(fbUrl);
+          }
+        }
+        if (!response.ok) {
+          throw new Error("Failed to fetch: " + url);
+        }
+        const reader = response.body.getReader();
+        let chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.length;
+          loadedBytes += value.length;
+          chunks.push(value);
+          let mbDone = (loadedBytes / (1024 * 1024)).toFixed(2);
+          let mbTotal = "1986.64";
+          loadingText.textContent = `DOWNLOADING ASSETS... (${mbDone} MB / ${mbTotal} MB)`;
+        }
+        let fullBuffer = new Uint8Array(received);
+        let offset = 0;
+        for (let chunk of chunks) {
+          fullBuffer.set(chunk, offset);
+          offset += chunk.length;
+        }
+        return fullBuffer.buffer;
+      }
+      async function mergeFiles(parts) {
+        console.log("Downloading parts:", parts.length);
+        const buffers = await Promise.all(
+          parts.map((part) => fetchWithProgress(part)),
+        );
+        return new Blob(buffers);
+      }
+      function getParts(file, start, end) {
+        let parts = [];
+        for (let i = start; i <= end; i++) {
+          parts.push(file + ".part" + i);
+        }
+        return parts;
+      }
+      (async () => {
+        try {
+          await cleanupOldCaches();
+          if (!(await isCached())) {
+            loadingText.textContent = "DOWNLOADING ASSETS...";
+            const webglzip = await mergeFiles(
+              getParts("StreamingAssets/aa/WebGL.zip", 1, 100),
+            );
+            await unzipAndStore(webglzip);
+          } else {
+            loadingText.textContent = "LOADING FROM CACHE...";
+          }
+          const canvas = document.querySelector("#unity-canvas");
+          const loadingBar = document.querySelector("#unity-loading-bar");
+          const progressBarFull = document.querySelector(
+            "#unity-progress-bar-full",
+          );
+          const warningBanner = document.querySelector("#unity-warning");
+          function unityShowBanner(msg, type) {
+            function update() {
+              warningBanner.style.display = warningBanner.children.length
+                ? "block"
+                : "none";
+            }
+            let div = document.createElement("div");
+            div.innerHTML = msg;
+            warningBanner.appendChild(div);
+            if (type == "error") {
+              div.style = "background:red;padding:10px;";
+            } else {
+              if (type == "warning") {
+                div.style = "background:yellow;padding:10px;";
+              }
+              setTimeout(() => {
+                warningBanner.removeChild(div);
+                update();
+              }, 5000);
+            }
+            update();
+          }
+          const buildUrl = "Build";
+          const config = {
+            dataUrl: buildUrl + "/w-pt.data.unityweb",
+            frameworkUrl: buildUrl + "/w-pt.framework.js.unityweb",
+            codeUrl: buildUrl + "/w-pt.wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "EDUrocks Group, Truffled, GN-Math",
+            productName: "Hollow Knight SilkSong",
+            productVersion: "1.0",
+            showBanner: unityShowBanner,
+          };
+          loadingBar.style.display = "block";
+          const script = document.createElement("script");
+          const primaryLoader =
+            "https://cdn.gitdelivr.in/gh/web-ports/hollow-knight-silksong@latest/Build/w-pt.loader.js";
+          const fallbackLoader =
+            "https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@latest/Build/w-pt.loader.js";
+          script.src = primaryLoader;
+          script.onerror = () => {
+            if (script.src !== fallbackLoader) {
+              window.__hkActiveLatest = fallbackLoader.replace("w-pt.loader.js", "");
+              script.src = fallbackLoader;
+            }
+          };
+          script.onload = () => {
+            createUnityInstance(canvas, config, (progress) => {
+              progressBarFull.style.width = progress * 100 + "%";
+            })
+              .then(() => {
+                loadingBar.remove();
+                loadingText.remove();
+              })
+              .catch(alert);
+          };
+          document.body.appendChild(script);
+        } catch (err) {
+          console.error(err);
+          loadingText.textContent = "ERROR: " + err.message;
+        }
+      })();
+    </script>
+  </body>
+</html>

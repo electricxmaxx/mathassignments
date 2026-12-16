@@ -1,12 +1,4 @@
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-L7856P3VNT"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-L7856P3VNT');
-</script>
-<html><head>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><base href="https://cdn.gitdelivr.in/gh/canvas-cdn-source/mathassignments@main/">
     <script type="text/javascript">
     
         // Default shell for PICO-8 0.2.2 (includes @weeble's gamepad mod 1.0)
@@ -581,8 +573,11 @@
     
         function p8_close_cart()
         {
-            // just reload page! used for touch buttons -- hard to roll back state 
-            window.location.hash = ""; // triggers reload
+            // Embedded about:blank/about:srcdoc documents cannot safely reload
+            // back to their parent launcher. Use this control as a pause toggle.
+            if (p8_is_running && Module && Module.pico8TogglePaused)
+                Module.pico8TogglePaused();
+            p8_update_layout_hash = -22;
         }
     
         var p8_is_running = false;
@@ -638,7 +633,7 @@
     
             }
             e.type = "application/javascript";
-            e.src = "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@6abd0105b36398d6479b3c064d3520d52ff0c96e/celeste.js";
+            e.src = "https://cdn.gitdelivr.in/gh/bubbls/UGS-Assets@6abd0105b36398d6479b3c064d3520d52ff0c96e/celeste.js";
             e.id = "e_script";
             
             document.body.appendChild(e); // load and run
@@ -1102,17 +1097,22 @@
         // from @ultrabrite's shell: test if an AudioContext can be created outside of an event callback.
         // If it can't be created, then require pressing the start button to run the cartridge
     
-        if (p8_autoplay)
+        if (p8_autoplay && (window.AudioContext || window.webkitAudioContext))
         {
-            var temp_context = new AudioContext();
-            temp_context.onstatechange = function ()
-            {
-                if (temp_context.state=='running')
+            try {
+                var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                var temp_context = new AudioContextCtor();
+                temp_context.onstatechange = function ()
                 {
-                    p8_run_cart();
-                    temp_context.close();
-                }
-            };
+                    if (temp_context.state == 'running')
+                    {
+                        p8_run_cart();
+                        temp_context.close();
+                    }
+                };
+            } catch (err) {
+                // The start button remains available when autoplay is blocked.
+            }
         }
     
         // pointer lock request needs to be inside a canvas interaction event
@@ -1137,4 +1137,4 @@
     
 </body></html>
     
-    <script defer src="" type="text/javascript"></script>
+<!-- t=1797377498571 -->

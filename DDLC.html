@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en-us">
+
+<head>
+    <base href="https://cdn.jsdelivr.net/gh/Canvas-US/google-class@d0cbe7c43047eb95d3c1455877387d540128e98e/dokidoki/">
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Doki Doki Literature Club! (Ren'Py Mod)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json" crossorigin="use-credentials" />
+    <link rel="icon" href="icons/icon-72x72.png" sizes="72x72" type="image/png" />
+    <link rel="icon" href="icons/icon-96x96.png" sizes="96x96" type="image/png" />
+    <link rel="icon" href="icons/icon-128x128.png" sizes="128x128" type="image/png" />
+    <link rel="icon" href="icons/icon-144x144.png" sizes="144x144" type="image/png" />
+    <link rel="icon" href="icons/icon-152x152.png" sizes="152x152" type="image/png" />
+    <link rel="icon" href="icons/icon-192x192.png" sizes="192x192" type="image/png" />
+    <link rel="icon" href="icons/icon-384x384.png" sizes="384x384" type="image/png" />
+    <link rel="icon" href="icons/icon-512x512.png" sizes="512x512" type="image/png" />
+    <!-- ios support -->
+    <link rel="apple-touch-icon" href="icons/icon-72x72.png" sizes="72x72" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-96x96.png" sizes="96x96" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-128x128.png" sizes="128x128" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-144x144.png" sizes="144x144" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-152x152.png" sizes="152x152" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-384x384.png" sizes="384x384" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/icon-512x512.png" sizes="512x512" type="image/png" />
+    <meta name="theme-color" content="#000" />
+    <style>
+        html {
+            background: #111;
+            font-family: sans-serif;
+        }
+
+        body, html {
+            overscroll-behavior: none;
+            margin: 0;
+            height: 100%;
+            pointer-events: none; /* LOCK everything until geo decision or Alt+H */
+        }
+
+        #canvas,
+        #overlayDiv {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 0 none;
+            display: none;
+        }
+
+        #canvas {
+            background: #000;
+        }
+
+        .visible {
+            visibility: visible;
+            opacity: 1.0;
+            transition: opacity .1s linear;
+        }
+
+        .hidden {
+            visibility: hidden;
+            opacity: 0;
+            transition: visibility 0s .25s, opacity .25s linear;
+        }
+
+        #statusDiv,
+        #inputDiv {
+            background: rgba(0, 0, 0, 0.75);
+            width: 50%;
+            margin: auto;
+            min-width: 340px;
+            padding: 10px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            border-radius: 0 0 5px 5px;
+        }
+
+        #statusTextDiv {
+            overflow: auto;
+            max-height: 40vh;
+            color: #ccc;
+            font-size: 14px;
+        }
+
+        #statusProgress {
+            display: none;
+            width: 100%;
+        }
+
+        #inputDiv {
+            width: 65%;
+            padding-left: 10px;
+            padding-right: 20px;
+        }
+
+        #inputPrompt {
+            color: #eee;
+            font-size: 150%;
+            margin-bottom: 1em;
+            margin-top: 1em;
+        }
+
+        #inputText {
+            width: 100%;
+            font-size: 175%;
+            padding: 5px;
+            background: inherit;
+            color: #eee;
+        }
+
+        #inputText:focus {
+            color: #ffffff;
+        }
+
+        #ContextContainer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            color: white;
+            display: none;
+        }
+
+        #ContextContainer.shown {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 0 0 5px 0;
+        }
+
+        #ContextButton {
+            text-decoration: none;
+            color: lightgrey;
+            font-size: xx-large;
+            cursor: pointer;
+            user-select: none;
+            -moz-user-select: none;
+            padding: 10px 10px;
+            opacity: .75;
+        }
+
+        #ContextButton:focus {
+            outline: none;
+            color: #ffffff;
+            opacity: 1.0;
+        }
+
+        #ContextMenu a {
+            text-decoration: none;
+            color: lightgrey;
+            background: #444;
+            height: 48px;
+            width: 250px;
+            border-radius: 5px;
+            border: 1px solid lightgrey;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 5px 5px;
+            opacity: 1.0;
+        }
+
+        #ContextMenu a:hover {
+            text-decoration: none;
+            background: #666666;
+            color: #ffffff
+        }
+
+        #presplash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+            margin: auto;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Full-screen overlays */
+        #checkingOverlay,
+        #geoError {
+            position: fixed;
+            inset: 0;
+            background: #111;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: sans-serif;
+            z-index: 99999;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            pointer-events: auto;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #checkingOverlay p {
+            font-size: 1.3em;
+            color: #aaa;
+        }
+
+        #geoError h1 {
+            font-size: 2.2em;
+            color: #ff4444;
+            margin-bottom: 0.5em;
+        }
+
+        #geoError p {
+            font-size: 1.2em;
+            color: #ccc;
+            max-width: 500px;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="checkingOverlay">
+        <p>Checking location…</p>
+    </div>
+
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <div id="overlayDiv"></div>
+    <img id="presplash" alt="">
+
+    <div id="ContextContainer">
+        <a id="ContextButton">&#8801;</a><br />
+        <div id="ContextMenu" style="display: none;">
+            <input id="ID_SavegamesImport" type="file" onchange="onSavegamesImport(this)" accept="application/zip" style="display:none">
+            <a href="javascript:document.getElementById('ID_SavegamesImport').click();">Import Saves</a>
+            <a href="javascript:onSavegamesExport();">Export Saves</a>
+            <a href="javascript:FSDownload('/log.txt', 'text/plain');">Download Log</a>
+            <a href="https://www.renpy.org/" target="_blank"> Powered by Ren'Py </a>
+        </div>
+    </div>
+
+    <div id="statusDiv" class="hidden">
+        <div id="statusTextDiv"></div>
+        <progress id="statusProgress" value="0" max="100"></progress>
+    </div>
+    <div id="inputDiv" class="hidden">
+        <form id="inputForm">
+            <div id="inputPrompt"></div>
+            <input id="inputText" type="text">
+        </form>
+    </div>
+
+    <script>
+        let locationAllowed = false;
+        let gameStarted = false;
+
+        // Block all pointer interaction until unlocked
+        document.addEventListener('click', blockInteraction, true);
+        document.addEventListener('mousedown', blockInteraction, true);
+        document.addEventListener('mouseup', blockInteraction, true);
+        document.addEventListener('touchstart', blockInteraction, true);
+        document.addEventListener('contextmenu', blockInteraction, true);
+
+        function blockInteraction(e) {
+            if (!locationAllowed) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                return false;
+            }
+        }
+
+        // Secret unlock: Alt + H
+        document.addEventListener('keydown', function (e) {
+            if (e.altKey && e.key.toLowerCase() === 'h') {
+                e.preventDefault();
+                e.stopPropagation();
+                forceUnlock();
+            }
+        }, true);
+
+        function forceUnlock() {
+            if (gameStarted) return; // already running
+
+            locationAllowed = true;
+
+           
+            const checking = document.getElementById('checkingOverlay');
+            if (checking) checking.remove();
+            const error = document.getElementById('geoError');
+            if (error) error.remove();
+
+            startGame();
+        }
+
+        async function checkLocationAndLoad() {
+            try {
+                const response = await fetch('https://ipapi.co/json/', {
+                    cache: 'no-store'
+                });
+                if (!response.ok) throw new Error('Geo lookup failed');
+
+                const data = await response.json();
+                const city = (data.city || '').trim().toLowerCase();
+
+                if (city === 'pearland' || city === 'houston') {
+                    const overlay = document.getElementById('checkingOverlay');
+                    if (overlay) overlay.remove();
+
+                    document.body.insertAdjacentHTML('beforeend', `
+                        <div id="geoError">
+                            <h1>Access Denied</h1>
+                            <p>This content is not available in your location (${data.city}, ${data.region || ''}).</p>
+                            <p style="margin-top:1.5em;font-size:0.95em;color:#888;">
+                                Error: networkblacklisted
+                            </p>
+                        </div>
+                    `);
+
+                    throw new Error('GEO_BLOCKED_PEARLAND_HOUSTON: Access denied from ' + data.city);
+                }
+
+                // Clean pass
+                locationAllowed = true;
+                startGame();
+            } catch (err) {
+                if (err.message && err.message.includes('GEO_BLOCKED')) {
+                    console.error(err);
+                    return;
+                }
+
+               
+                console.warn('Geo check failed – keeping blocked:', err);
+
+                const overlay = document.getElementById('checkingOverlay');
+                if (overlay) {
+                    overlay.innerHTML = `
+                        <h1 style="color:#ff4444;">Unable to verify location</h1>
+                        <p>Access is temporarily unavailable.</p>
+                    `;
+                }
+            }
+        }
+
+        function mergeFiles(fileParts) {
+            return new Promise((resolve, reject) => {
+                let buffers = [];
+
+                function fetchPart(index) {
+                    if (index >= fileParts.length) {
+                        const mergedBlob = new Blob(buffers);
+                        resolve(URL.createObjectURL(mergedBlob));
+                        return;
+                    }
+                    fetch(fileParts[index])
+                        .then(r => r.arrayBuffer())
+                        .then(data => {
+                            buffers.push(data);
+                            fetchPart(index + 1);
+                        })
+                        .catch(reject);
+                }
+                fetchPart(0);
+            });
+        }
+
+        function getParts(file, start, end) {
+            const parts = [];
+            for (let i = start; i <= end; i++) {
+                parts.push(file + '.part' + i);
+            }
+            return parts;
+        }
+
+        function startGame() {
+            if (!locationAllowed || gameStarted) return;
+            gameStarted = true;
+
+            // Unlock the page
+            document.body.style.pointerEvents = 'auto';
+            document.documentElement.style.pointerEvents = 'auto';
+
+            
+            const checking = document.getElementById('checkingOverlay');
+            if (checking) checking.remove();
+            const error = document.getElementById('geoError');
+            if (error) error.remove();
+
+            
+            document.getElementById('canvas').style.display = 'block';
+            document.getElementById('overlayDiv').style.display = 'block';
+            document.getElementById('ContextContainer').style.display = 'block';
+
+            const presplash = document.getElementById('presplash');
+            presplash.src = 'https://ik.imagekit.io/0xbchpdqyk/1.png';
+            presplash.style.display = 'block';
+
+          
+            Promise.all([
+                mergeFiles(getParts('game.zip', 1, 4))
+            ]).then(([zipUrl]) => {
+                window.gameZipURL = zipUrl;
+
+                if (navigator.serviceWorker && !navigator.serviceWorker.controller) {
+                    navigator.serviceWorker.register('./service-worker.js', {
+                        updateViaCache: 'all'
+                    });
+                }
+
+                const pre = document.createElement('script');
+                pre.src = 'renpy-pre.js';
+                document.body.appendChild(pre);
+
+                const renpy = document.createElement('script');
+                renpy.src = 'renpy.js';
+                renpy.type = 'text/javascript';
+                renpy.async = true;
+                document.body.appendChild(renpy);
+            }).catch(err => {
+                console.error('Failed to load game assets:', err);
+            });
+        }
+
+        // Start the normal geo check
+        checkLocationAndLoad();
+    </script>
+</body>
+
+</html>
