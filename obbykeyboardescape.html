@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Obby Project</title>
+  <style>
+    html, body, #unity-container { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #111; }
+    #unity-canvas { width: 100%; height: 100%; display: block; outline: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; color: white; font: 16px sans-serif; text-align: center; }
+    #progress { width: min(60vw, 420px); height: 8px; margin-top: 12px; background: #333; border-radius: 8px; overflow: hidden; }
+    #progress-fill { width: 0; height: 100%; background: #fff; transition: width .1s linear; }
+    #status { margin-top: 10px; font-size: 13px; opacity: 0.7; }
+    #unity-banner { position: fixed; top: 12px; left: 50%; z-index: 10; display: none; max-width: min(90vw, 720px); padding: 10px 14px; border-radius: 8px; color: #fff; font: 14px/1.4 sans-serif; transform: translateX(-50%); }
+    #unity-banner.warning { display: block; background: #8a6500; }
+    #unity-banner.error { display: block; background: #9f2929; }
+  </style>
+</head>
+<body>
+  <div id="unity-container"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+  <div id="loading">
+    <div>
+      Loading…
+      <div id="progress"><div id="progress-fill"></div></div>
+      <div id="status">Preparing assets…</div>
+    </div>
+  </div>
+  <div id="unity-banner" role="alert"></div>
+
+  <script>
+
+    const jsBase  = "https://cdn.jsdelivr.net/gh/4gamescontacting-alt/keyboardescape@main";
+    const rawBase = "https://raw.githubusercontent.com/4gamescontacting-alt/keyboardescape/main";
+    const proxy   = "https://ghproxy.mirror.skybyte.me/";
+    const binBase = proxy + rawBase;
+
+    const wasmParts = [
+      binBase + "/wasm_part_00.part",
+      binBase + "/wasm_part_01.part"
+    ];
+
+    const canvas     = document.querySelector("#unity-canvas");
+    const loading    = document.querySelector("#loading");
+    const progress   = document.querySelector("#progress-fill");
+    const statusEl   = document.querySelector("#status");
+    const unityBanner = document.querySelector("#unity-banner");
+
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    // localStorage polyfill (needed in about:srcdoc)
+    (function ensureBrowserStorage() {
+      try {
+        const storage = window.localStorage;
+        const probeKey = "__mc_storage_probe__";
+        if (storage) {
+          storage.setItem(probeKey, probeKey);
+          storage.removeItem(probeKey);
+          return;
+        }
+      } catch (e) {}
+
+      const values = Object.create(null);
+      const memoryStorage = {
+        getItem(key) { key = String(key); return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : null; },
+        setItem(key, value) { values[String(key)] = String(value); },
+        removeItem(key) { delete values[String(key)]; },
+        clear() { Object.keys(values).forEach(k => delete values[k]); },
+        key(index) { return Object.keys(values)[index] || null; },
+        get length() { return Object.keys(values).length; }
+      };
+
+      try {
+        Object.defineProperty(window, "localStorage", { configurable: true, enumerable: true, value: memoryStorage });
+      } catch (e) {
+        try { window.localStorage = memoryStorage; } catch (ignored) {}
+      }
+    })();
+
+    function showBanner(message, type) {
+      unityBanner.textContent = message;
+      unityBanner.className = type === "error" ? "error" : "warning";
+      if (type !== "error") {
+        setTimeout(() => {
+          unityBanner.className = "";
+          unityBanner.textContent = "";
+        }, 5000);
+      }
+    }
+
+    async function fetchBuffer(url, label, progressEnd) {
+      setStatus(label);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Failed to fetch ${url} (${response.status})`);
+      const buf = await response.arrayBuffer();
+      progress.style.width = `${progressEnd}%`;
+      return buf;
+    }
+
+    async function prepareAssets() {
+      const dataBuf = await fetchBuffer(
+        binBase + "/e21d8c9684015a01e01c6501fad6a48c.data",
+        "Downloading game data…",
+        30
+      );
+
+      const header = new TextDecoder().decode(dataBuf.slice(0, 15));
+      if (!header.startsWith("UnityWebData1.0")) {
+        throw new Error(`Invalid data file header: "${header}"`);
+      }
+      setStatus(`Data OK (${(dataBuf.byteLength / 1024 / 1024).toFixed(1)} MB)`);
+
+      setStatus("Downloading WASM parts…");
+      const buffers = [];
+      for (let i = 0; i < wasmParts.length; i++) {
+        const buf = await fetchBuffer(
+          wasmParts[i],
+          `Downloading WASM part ${i + 1}/${wasmParts.length}…`,
+          30 + Math.round(((i + 1) / wasmParts.length) * 40)
+        );
+        buffers.push(buf);
+      }
+
+      setStatus("Assembling WASM…");
+      const totalLength = buffers.reduce((sum, b) => sum + b.byteLength, 0);
+      const combined = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const buf of buffers) {
+        combined.set(new Uint8Array(buf), offset);
+        offset += buf.byteLength;
+      }
+      if (combined[0] !== 0 || combined[1] !== 0x61 || combined[2] !== 0x73 || combined[3] !== 0x6d) {
+        throw new Error("Assembled WASM does not start with \\0asm magic");
+      }
+
+      const dataBlobUrl = URL.createObjectURL(new Blob([dataBuf], { type: "application/octet-stream" }));
+      const wasmBlobUrl = URL.createObjectURL(new Blob([combined], { type: "application/wasm" }));
+
+      setStatus("Assets ready");
+      progress.style.width = "70%";
+      return { dataBlobUrl, wasmBlobUrl };
+    }
+
+    async function start() {
+      try {
+        const { dataBlobUrl, wasmBlobUrl } = await prepareAssets();
+
+        const config = {
+          dataUrl:            dataBlobUrl,
+          frameworkUrl:       jsBase + "/171315540180c3ac2347512a553018bf.framework.js",
+          codeUrl:            wasmBlobUrl,
+          // Made absolute for srcdoc
+          streamingAssetsUrl: jsBase + "/StreamingAssets",
+          companyName:        "Serbull",
+          productName:        "obby-project",
+          productVersion:     "1",
+          devicePixelRatio:   1,
+          showBanner:         showBanner
+        };
+
+        document.addEventListener("contextmenu", e => e.preventDefault());
+
+        window.mcUnityVisible = false;
+        window.mcGameReadyRequested = false;
+        window.mcGameReadySent = false;
+        window.mcCompleteGameReady = function () {};
+
+        setStatus("Loading Unity loader…");
+
+        const loader = document.createElement("script");
+        loader.src = jsBase + "/41a54382ec5a36467cce987026dcf787.loader.js";
+        loader.crossOrigin = "anonymous";
+        loader.onload = () => {
+          createUnityInstance(canvas, config, value => {
+            const pct = 70 + Math.round(value * 30);
+            progress.style.width = `${pct}%`;
+            setStatus(`Loading game… ${Math.round(value * 100)}%`);
+          }).then(instance => {
+            window.unityInstance = instance;
+            loading.style.display = "none";
+            window.mcUnityVisible = true;
+            window.mcCompleteGameReady();
+            canvas.focus();
+          }).catch(error => {
+            console.error(error);
+            setStatus("Failed to load the game");
+          });
+        };
+        loader.onerror = () => setStatus("Failed to load Unity loader.js");
+        document.body.appendChild(loader);
+
+      } catch (err) {
+        console.error(err);
+        setStatus(err.message || "Failed to prepare assets");
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

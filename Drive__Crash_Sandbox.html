@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
+  <title>Drive Zone</title>
+  <style>
+    html, body {
+      width: 100%; height: 100%; padding: 0; margin: 0;
+      overflow: hidden; background: #242424;
+    }
+    .fullscreen-canvas {
+      background: #242424; width: 100%; height: 100%;
+      position: absolute; top: 0; left: 0; display: block;
+    }
+  </style>
+
+  <script>
+    // Keep original CDN
+    const BASE_CDN = 'https://cdn.jsdelivr.net/gh/4gamescontacting-alt/drivecrashsandbox@main/';
+  </script>
+
+  <!-- Safety patch for postMessage (fixes the empty target origin error in about:srcdoc) -->
+  <script>
+    (function () {
+      const originalPostMessage = Window.prototype.postMessage;
+      Window.prototype.postMessage = function (message, targetOrigin, transfer) {
+        // Empty or null origin is illegal → replace with "*"
+        if (!targetOrigin || targetOrigin === "" || targetOrigin === "null") {
+          targetOrigin = "*";
+        }
+        try {
+          return originalPostMessage.call(this, message, targetOrigin, transfer);
+        } catch (e) {
+          console.warn("postMessage blocked/failed:", e.message);
+        }
+      };
+    })();
+  </script>
+
+  <!-- YouTube Games API – may still warn, but should no longer crash -->
+  <script src="https://www.youtube.com/game_api/v1"></script>
+  <link rel="preconnect" href="https://bridge.playgama.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+</head>
+<body>
+  <canvas id="canvas" class="fullscreen-canvas"></canvas>
+
+  <script>
+    if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+      const meta = document.createElement('meta');
+      meta.name = 'viewport';
+      meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
+      document.getElementsByTagName('head')[0].appendChild(meta);
+    }
+
+    const CANVAS = document.getElementById('canvas');
+    const STORAGE_DATA_SEPARATOR = '{bridge_data_separator}';
+    const STORAGE_KEYS_SEPARATOR = '{bridge_keys_separator}';
+    const STORAGE_VALUES_SEPARATOR = '{bridge_values_separator}';
+
+    window.unityInstance = null;
+    const messageQueue = [];
+    let progressBarFillingInterval = null;
+    let progressBarCompleteFillingStarted = false;
+
+    function sendMessageToUnity(name, value) {
+      if (window.unityInstance !== null) {
+        try {
+          window.unityInstance.SendMessage('PlaygamaBridge', name, value);
+        } catch (e) {
+          console.warn('SendMessage failed:', e);
+        }
+      } else {
+        messageQueue.push({ name, value });
+      }
+    }
+
+    function flushMessageQueue() {
+      while (messageQueue.length > 0) {
+        const message = messageQueue.shift();
+        if (window.unityInstance !== null) {
+          try {
+            window.unityInstance.SendMessage('PlaygamaBridge', message.name, message.value);
+          } catch (e) {}
+        }
+      }
+    }
+
+    function onUnityLoadingProgressChanged(progress) {
+      if (progress >= 1) {
+        if (progressBarFillingInterval !== null) {
+          clearInterval(progressBarFillingInterval);
+          progressBarFillingInterval = null;
+        }
+        try { bridge?.setGameLoadingProgress?.(100); } catch (e) {}
+        return;
+      }
+
+      if (progressBarCompleteFillingStarted) return;
+
+      if (progress >= 0.9) {
+        progressBarCompleteFillingStarted = true;
+        completeProgressBarFilling();
+        return;
+      }
+
+      try { bridge?.setGameLoadingProgress?.(progress * 100); } catch (e) {}
+    }
+
+    function completeProgressBarFilling() {
+      if (progressBarFillingInterval !== null) return;
+      let currentPercent = 90;
+      try { bridge?.setGameLoadingProgress?.(currentPercent); } catch (e) {}
+      progressBarFillingInterval = setInterval(() => {
+        currentPercent = Math.min(currentPercent + 1, 99);
+        try { bridge?.setGameLoadingProgress?.(currentPercent); } catch (e) {}
+        if (currentPercent >= 99) {
+          clearInterval(progressBarFillingInterval);
+          progressBarFillingInterval = null;
+        }
+      }, 500);
+    }
+
+    window.addEventListener('pointerdown', () => {
+      window.focus();
+      CANVAS.focus();
+    });
+
+    // ===== Bridge loading =====
+    let bridgeScript = null;
+    let bridgeTimeout = null;
+    let bridgeLoaded = false;
+
+    function addLocalBridge() {
+      if (bridgeLoaded) return;
+      bridgeLoaded = true;
+      clearTimeout(bridgeTimeout);
+
+      if (bridgeScript && bridgeScript.parentNode) {
+        bridgeScript.onload = null;
+        bridgeScript.onerror = null;
+        bridgeScript.parentNode.removeChild(bridgeScript);
+      }
+
+      window.bridge = null;
+      window.playgamaBridge = null;
+
+      const scriptElement = document.createElement('script');
+      scriptElement.src = BASE_CDN + 'playgama-bridge.js';
+      scriptElement.onload = initializeBridge;
+      document.body.appendChild(scriptElement);
+    }
+
+    bridgeScript = document.createElement('script');
+    bridgeScript.src = BASE_CDN + 'playgama-bridge.js';
+    bridgeScript.onload = initializeBridge;
+    bridgeScript.onerror = addLocalBridge;
+
+    bridgeTimeout = setTimeout(() => {
+      console.warn('CDN bridge timed out, trying again');
+      addLocalBridge();
+    }, 2500);
+
+    document.head.appendChild(bridgeScript);
+
+    function initializeBridge() {
+      clearTimeout(bridgeTimeout);
+      if (typeof bridge === 'undefined' || !bridge) {
+        console.error('Playgama bridge not available – starting Unity without it');
+        startUnityDirectly();
+        return;
+      }
+
+      bridge.engine = 'unity';
+      bridge.gameVersion = '0.1';
+
+      bridge
+        .initialize({ configFilePath: BASE_CDN + 'playgama-bridge-config.json' })
+        .then(() => {
+          try { bridge.setGameLoadingProgress(0); } catch (e) {}
+
+          // Safe event listeners
+          try {
+            bridge.advertisement?.on?.('banner_state_changed', state => sendMessageToUnity('OnBannerStateChanged', state));
+            bridge.advertisement?.on?.('interstitial_state_changed', state => sendMessageToUnity('OnInterstitialStateChanged', state));
+            bridge.advertisement?.on?.('rewarded_state_changed', state => sendMessageToUnity('OnRewardedStateChanged', state));
+            bridge.advertisement?.on?.('advanced_banners_state_changed', state => sendMessageToUnity('OnAdvancedBannersStateChanged', state));
+            bridge.platform?.on?.('audio_state_changed', isEnabled => sendMessageToUnity('OnAudioStateChanged', String(isEnabled)));
+            bridge.platform?.on?.('pause_state_changed', isPaused => sendMessageToUnity('OnPauseStateChanged', String(isPaused)));
+          } catch (e) {
+            console.warn('Bridge event binding failed:', e);
+          }
+
+          startUnityDirectly();
+        })
+        .catch(err => {
+          console.error('Bridge init failed:', err);
+          startUnityDirectly();
+        });
+    }
+
+    function startUnityDirectly() {
+      const unityLoader = document.createElement('script');
+      unityLoader.src = BASE_CDN + 'Build/813700ccfaf64a0a3c57e3aa3166490b.loader.js';
+      unityLoader.onload = () => {
+        createUnityInstance(
+          CANVAS,
+          {
+            dataUrl:            BASE_CDN + 'Build/28916e12019008a512734b2231cd7f0f.data.unityweb',
+            frameworkUrl:       BASE_CDN + 'Build/010a7ee4a84dc9846dfbdd32d8d086a1.framework.js.unityweb',
+            codeUrl:            BASE_CDN + 'Build/459b495777c263fcbaee3e4deafec76e.wasm.unityweb',
+            streamingAssetsUrl: BASE_CDN + 'StreamingAssets',
+            companyName:        'Car.Crash.Race.Simulator.Sandbox',
+            productName:        'Drive Zone',
+            productVersion:     '0.1'
+          },
+          onUnityLoadingProgressChanged
+        )
+        .then((unityInstance) => {
+          window.unityInstance = unityInstance;
+          CANVAS.focus();
+          flushMessageQueue();
+        })
+        .catch((error) => console.error('Unity load error:', error));
+      };
+      unityLoader.onerror = () => console.error('Failed to load Unity loader');
+      document.body.appendChild(unityLoader);
+    }
+
+    // Minimal safe stubs for the most commonly called helpers
+    // (the full set from the original can still be kept if needed)
+    window.getPlatformId = () => bridge?.platform?.id || 'youtube';
+    window.getPlatformLanguage = () => bridge?.platform?.language || 'en';
+    window.getPlatformPayload = () => (typeof bridge?.platform?.payload === 'string' ? bridge.platform.payload : '');
+    window.getPlatformTld = () => (typeof bridge?.platform?.tld === 'string' ? bridge.platform.tld : '');
+    window.getIsPlatformAudioEnabled = () => String(bridge?.platform?.isAudioEnabled ?? true);
+    window.getIsPlatformExternalCallsSupported = () => String(bridge?.platform?.isExternalCallsSupported ?? false);
+    window.getIsPlatformExternalLinksAllowed = () => String(bridge?.platform?.isExternalLinksAllowed ?? true);
+    window.getDeviceType = () => bridge?.device?.type || 'desktop';
+    window.getIsPlayerAuthorizationSupported = () => 'false';
+    window.getIsPlayerAuthorized = () => 'false';
+    window.getIsPlayerGuest = () => 'true';
+    window.getPlayerId = () => '';
+    window.getPlayerName = () => '';
+    window.getPlayerPhotos = () => '[]';
+    window.getPlayerExtra = () => '';
+  </script>
+</body>
+</html>
