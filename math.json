@@ -1504,9 +1504,79 @@
     "url": "Drive__Crash_Sandbox.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/driveandcrashsandbox.png"
   },
+    {
+    "title": "Doki Doki Literature Club Plus",
+    "url": "dokidokiplus.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/dokidokiplus.jpg"
+  },
+     {
+    "title": "Gilla",
+    "url": "gillaport.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/gilla.jpg"
+  },
+     {
+    "title": "Granny Forsaken",
+    "url": "grannyforsakenport.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/grannyforsaken.jpg"
+  },
   {
     "title": "Stealing the Diamond",
     "url": "stealingthediamond.html",
     "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/diamonds.jpg"
+  },
+  {
+    "title": "FNF Vs. Sonic.EXE",
+    "url": "FNF Vs. Sonic.EXE 3.0_4.0 (1).html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/fnfsoniceexe.png"
+  },
+  {
+    "title": "Friday Night Funkin’ Wednesday's Infidelity",
+    "url": "Friday Night Funkin’ Wednesday's Infidelity (1).html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/wednesdaysinfidenelity.png"
+  },
+  {
+    "title": "Angry Birds",
+    "url": "angrybirds.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/angrybirds.jpg"
+  },
+  {
+    "title": "Bendy and the Ink Machine",
+    "url": "BendyandtheInkMachine.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/bendyandtheinkmachine.jpg"
+  },
+  {
+    "title": "Pixel Gun Survival",
+    "url": "Pixel Gun Survival (2).html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/pixelgunsurvival.jpg"
+  },
+  {
+    "title": "Sonic.EXE",
+    "url": "Sonic.EXE (1).html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/sonicexe.jpg"
+  },
+  {
+    "title": "Need for Speed: Most Wanted",
+    "url": "needforspeedmostwanted.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/needforspeedmostwanted.png"
+  },
+  {
+    "title": "Need for Speed 2",
+    "url": "needforspeed2.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/needforspeed2.png"
+  },
+  {
+    "title": "Nazi Zombies Portable",
+    "url": "nazizombiesportable.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/nazizombiesportable.jpg"
+  },
+  {
+    "title": "Poly Track",
+    "url": "Poly Track - fixed.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/polytrack.jpg"
+  },
+  {
+    "title": "Plinko",
+    "url": "Plinko - fixed.html",
+    "image": "https://cdn.jsdelivr.net/gh/canvas-cdn-source/mathassignments@main/images/plinko.jpg"
   }
 ]

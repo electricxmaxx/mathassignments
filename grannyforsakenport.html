@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Granny Forsaken</title>
+  <style>
+    html, body {
+      width: 100%; height: 100%;
+      margin: 0; padding: 0;
+      overflow: hidden;
+      background: #000;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    #unity-container { position: fixed; inset: 0; }
+    #unity-canvas {
+      display: block;
+      width: 100%; height: 100%;
+      outline: none;
+      background: #111;
+    }
+    #unity-warning {
+      position: absolute;
+      left: 50%; top: 5%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 32px);
+      box-sizing: border-box;
+      background: #fff;
+      padding: 10px;
+      display: none;
+    }
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #0a0a0a;
+      color: #c8c8c8;
+      transition: opacity 0.5s ease;
+    }
+    #loader.done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #loader h1 {
+      margin: 0 0 24px;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #eee;
+    }
+    #loader-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      width: min(360px, 88vw);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    #loader-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #1c1c1c;
+      padding: 4px 0;
+      color: #777;
+    }
+    #loader-list li.active { color: #ddd; }
+    #loader-list li.done { color: #5a5; }
+    #loader-list li.error { color: #e55; }
+    #loader-status {
+      margin-top: 20px;
+      font-size: 11px;
+      color: #666;
+      letter-spacing: 0.06em;
+    }
+    #loader-error {
+      margin-top: 16px;
+      max-width: min(360px, 88vw);
+      color: #e55;
+      font-size: 12px;
+      text-align: center;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <h1>Granny Forsaken downloading</h1>
+    <ul id="loader-list"></ul>
+    <div id="loader-status">Preparing…</div>
+    <div id="loader-error"></div>
+  </div>
+
+  <div id="unity-container">
+    <canvas id="unity-canvas" width="1280" height="720" tabindex="-1"></canvas>
+    <div id="unity-warning"></div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    
+    var CDN = "https://cdn.jsdelivr.net/gh/ZuluAlphaDeltaDeltaYankee/granny-forsaken@main/";
+    var BUILD = CDN + "Build/";
+
+    var FILES = {
+      loader:    { label: "loader.js",      url: BUILD + "Granny%20Forsaken%20Web%20Build.loader.js",          bytes: 47517 },
+      framework: { label: "framework.js",   url: BUILD + "Granny%20Forsaken%20Web%20Build.framework.js.unityweb", bytes: 87456 },
+      wasm:      { label: "wasm",           url: BUILD + "Granny%20Forsaken%20Web%20Build.wasm.unityweb",         bytes: 10413574 },
+      data:      { label: "data (92 MB)",   url: BUILD + "Granny%20Forsaken%20Web%20Build.data.unityweb",         bytes: 92419211 }
+    };
+
+    var DATA_PARTS = [
+      { suffix: ".part000", bytes: 20000000, sha256: "219635f9211e46721638f95aa035a9adcb084d9164c8c163a41f0341623da411" },
+      { suffix: ".part001", bytes: 20000000, sha256: "0565b54a34275f0bc224400ecd719784427889b056d1bdeed95cf7db1674d1ff" },
+      { suffix: ".part002", bytes: 20000000, sha256: "b2a2704e387226db6c64ab5a482448dc24ded9a0ee1f3e65e78ca409d6987f65" },
+      { suffix: ".part003", bytes: 20000000, sha256: "26bf981bcf14455c11da8d30b8d12e643ce2cb4c27d20f1fc3e90ab668110f98" },
+      { suffix: ".part004", bytes: 12419211, sha256: "195c101896f87f0086100885364ca4e3e4127b673bd706bef87530ea56eb48e8" }
+    ];
+
+    
+    var listEl = document.getElementById("loader-list");
+    var statusEl = document.getElementById("loader-status");
+    var errorEl = document.getElementById("loader-error");
+    var loaderEl = document.getElementById("loader");
+    var rows = {};
+
+    function addRow(key, label) {
+      var li = document.createElement("li");
+      li.innerHTML = "<span>" + label + "</span><span class=\"pct\">—</span>";
+      listEl.appendChild(li);
+      rows[key] = { el: li, pct: li.querySelector(".pct") };
+    }
+    Object.keys(FILES).forEach(function (k) { addRow(k, FILES[k].label); });
+
+    function setRow(key, state, text) {
+      var r = rows[key];
+      if (!r) return;
+      r.el.className = state || "";
+      r.pct.textContent = text || "";
+    }
+    function setStatus(t) { statusEl.textContent = t; }
+    function fail(msg) {
+      errorEl.style.display = "block";
+      errorEl.textContent = msg;
+      setStatus("Failed");
+    }
+    function hideLoader() {
+      loaderEl.classList.add("done");
+      setTimeout(function () { loaderEl.remove(); }, 600);
+    }
+
+    function mb(n) { return (n / 1048576).toFixed(1) + " MB"; }
+    function pct(loaded, total) {
+      if (!total) return "…";
+      return Math.min(100, Math.floor(loaded / total * 100)) + "%";
+    }
+
+    
+    var dataKey = FILES.data.url;
+    var byUrl = new Map([[dataKey, { total: FILES.data.bytes, parts: DATA_PARTS }]]);
+
+    function keyFor(input) {
+      var u = new URL(typeof input === "string" ? input : input.url);
+      u.search = "";
+      u.hash = "";
+      return u.href;
+    }
+    function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function hex(bytes) {
+      return Array.from(bytes, function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    }
+
+    async function downloadSplit(input, options) {
+      options = options || {};
+      var key = keyFor(input);
+      var entry = byUrl.get(key);
+      if (!entry) throw new Error("No split manifest for " + key);
+
+      setRow("data", "active", "0%");
+      var output = new Uint8Array(entry.total);
+      var completed = 0;
+
+      function notify(type, loaded) {
+        setRow("data", "active", pct(loaded, entry.total) + " · " + mb(loaded));
+        if (typeof options.onProgress === "function") {
+          options.onProgress({ type: type, total: entry.total, loaded: loaded, lengthComputable: true, chunk: null });
+        }
+      }
+      notify("progress", 0);
+
+      for (var i = 0; i < entry.parts.length; i++) {
+        var part = entry.parts[i];
+        var url = key + part.suffix + "?v=" + part.sha256.slice(0, 12);
+        var lastError = null;
+        setStatus("Downloading data part " + (i + 1) + " / " + entry.parts.length);
+
+        for (var attempt = 0; attempt < 3; attempt++) {
+          try {
+            var response = await fetch(url, { cache: attempt ? "reload" : "default", signal: options.signal });
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            var bytes = new Uint8Array(await response.arrayBuffer());
+            if (bytes.length !== part.bytes) throw new Error("Size mismatch " + bytes.length + "/" + part.bytes);
+            if (window.crypto && crypto.subtle) {
+              var digest = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
+              if (digest !== part.sha256) throw new Error("SHA-256 mismatch");
+            }
+            output.set(bytes, completed);
+            completed += part.bytes;
+            notify("progress", completed);
+            lastError = null;
+            break;
+          } catch (err) {
+            lastError = err;
+            if (attempt < 2) await sleep(350 * (attempt + 1));
+          }
+        }
+        if (lastError) {
+          setRow("data", "error", "fail");
+          var msg = "Data part " + (i + 1) + " failed: " + lastError.message;
+          fail(msg);
+          throw new Error(msg);
+        }
+      }
+
+      notify("load", completed);
+      setRow("data", "done", "100%");
+      return { parsedBody: output };
+    }
+
+    window.PortSplitFetch = {
+      has: function (input) { return byUrl.has(keyFor(input)); },
+      download: downloadSplit
+    };
+
+    
+    window.PortLoader = {
+      fail: fail,
+      unityLoaderLoaded: function () { setRow("loader", "done", "100%"); },
+      starting: function () { setStatus("Starting game…"); },
+      unityReady: function () {
+        setStatus("Ready");
+        hideLoader();
+      }
+    };
+
+    
+    (function () {
+      var levels = [640*360, 800*450, 960*540, 1024*576, 1152*648, 1280*720, 1600*900, 1920*1080];
+      var status = { level: 5 };
+      var canvas, previous = 0, elapsed = 0, frames = 0, slow = 0, bad = 0, good = 0, settleUntil = 0, recoveryAfter = 0, lastIncrease = 0, resizeTimer;
+      var fixed = { "360p":0,"450p":1,"540p":2,"576p":3,"648p":4,"720p":5,"900p":6,"1080p":7 }[new URLSearchParams(location.search).get("quality")];
+      if (fixed !== undefined) status.level = fixed;
+
+      function size(level) {
+        var w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var scale = Math.min(dpr, Math.sqrt(levels[level] / (w * h)));
+        return [Math.max(2, Math.round(w * scale / 2) * 2), Math.max(2, Math.round(h * scale / 2) * 2)];
+      }
+      function resize() {
+        var s = size(status.level);
+        if (canvas.width !== s[0] || canvas.height !== s[1]) {
+          canvas.width = s[0];
+          canvas.height = s[1];
+        }
+        settleUntil = performance.now() + 1500;
+        previous = elapsed = frames = slow = 0;
+      }
+      function tick() {
+        var now = performance.now();
+        if (!window.grannyUnityReady || document.hidden || now < settleUntil) {
+          previous = 0; return;
+        }
+        var dt = previous ? now - previous : 0;
+        previous = now;
+        if (dt <= 0 || dt > 1000) { previous = now; elapsed = frames = slow = 0; return; }
+        elapsed += dt; frames++; if (dt > 22) slow++;
+        if (elapsed < 2000) return;
+        var fps = 1000 * frames / elapsed;
+        var slowFrac = slow / frames;
+        if (fixed === undefined) {
+          if (fps < 58.8 || slowFrac > 0.03) { bad++; good = 0; }
+          else if (fps >= 59 && slowFrac < 0.015) { good++; bad = 0; }
+          else { bad = good = 0; }
+          if (bad >= 2 && status.level > 0) {
+            status.level--; bad = good = 0;
+            recoveryAfter = now + 30000;
+            resize();
+          } else if (good >= 12 && now >= recoveryAfter && status.level < 6) {
+            status.level++; lastIncrease = now; good = 0; resize();
+          }
+        }
+        previous = now; elapsed = frames = slow = 0;
+      }
+      window.PortResolution = {
+        configure: function (c, config) {
+          canvas = c;
+          config.matchWebGLToCanvasSize = false;
+          config.postMainLoop = tick;
+          resize();
+          window.addEventListener("resize", function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(resize, 120);
+          });
+        }
+      };
+    })();
+
+    
+    var canvas = document.querySelector("#unity-canvas");
+
+    function unityShowBanner(msg, type) {
+      var banner = document.querySelector("#unity-warning");
+      var div = document.createElement("div");
+      div.innerHTML = msg;
+      banner.appendChild(div);
+      banner.style.display = "block";
+      if (type === "error") {
+        div.style.cssText = "background:red;padding:10px;color:#fff";
+        fail(msg);
+      } else {
+        if (type === "warning") div.style.cssText = "background:yellow;padding:10px";
+        setTimeout(function () {
+          if (div.parentNode) banner.removeChild(div);
+          if (!banner.children.length) banner.style.display = "none";
+        }, 5000);
+      }
+    }
+
+    var config = {
+      arguments: [],
+      dataUrl: FILES.data.url,
+      frameworkUrl: FILES.framework.url,
+      codeUrl: FILES.wasm.url,
+      
+      streamingAssetsUrl: CDN + "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Granny Forsaken",
+      productVersion: "1.5.2",
+      showBanner: unityShowBanner
+    };
+
+    window.PortResolution.configure(canvas, config);
+
+    setRow("loader", "active", "…");
+    setStatus("Loading Unity runtime…");
+
+    var script = document.createElement("script");
+    script.src = FILES.loader.url;
+    script.crossOrigin = "anonymous";
+    script.onerror = function () {
+      setRow("loader", "error", "fail");
+      fail("Could not load Unity loader from CDN. Check network / CORS.");
+    };
+    script.onload = function () {
+      setRow("loader", "done", "100%");
+      setRow("framework", "active", "…");
+      setRow("wasm", "active", "…");
+      setRow("data", "active", "…");
+      setStatus("Downloading game files…");
+
+      
+      createUnityInstance(canvas, config, function (progress) {
+        
+        if (progress > 0 && progress < 0.5) {
+          setRow("framework", "active", Math.floor(progress * 200) + "%");
+        }
+        if (progress >= 0.5) {
+          setRow("framework", "done", "100%");
+          setRow("wasm", "active", Math.floor((progress - 0.5) * 200) + "%");
+        }
+        if (progress >= 0.9) {
+          setRow("wasm", "done", "100%");
+          setStatus("Compiling / starting…");
+        }
+      }).then(function () {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            window.grannyUnityReady = true;
+            setRow("framework", "done", "100%");
+            setRow("wasm", "done", "100%");
+            setRow("data", "done", "100%");
+            setStatus("Ready");
+            hideLoader();
+          });
+        });
+      }).catch(function (message) {
+        fail(String(message || "Game failed to start."));
+      });
+    };
+    document.body.appendChild(script);
+  })();
+  </script>
+</body>
+</html>

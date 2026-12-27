@@ -36,7 +36,6 @@
             overscroll-behavior: none;
             margin: 0;
             height: 100%;
-            pointer-events: none; /* LOCK everything until geo decision or Alt+H */
         }
 
         #canvas,
@@ -178,52 +177,10 @@
             height: 100%;
             object-fit: contain;
         }
-
-        /* Full-screen overlays */
-        #checkingOverlay,
-        #geoError {
-            position: fixed;
-            inset: 0;
-            background: #111;
-            color: #eee;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-family: sans-serif;
-            z-index: 99999;
-            text-align: center;
-            padding: 20px;
-            box-sizing: border-box;
-            pointer-events: auto;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        #checkingOverlay p {
-            font-size: 1.3em;
-            color: #aaa;
-        }
-
-        #geoError h1 {
-            font-size: 2.2em;
-            color: #ff4444;
-            margin-bottom: 0.5em;
-        }
-
-        #geoError p {
-            font-size: 1.2em;
-            color: #ccc;
-            max-width: 500px;
-        }
     </style>
 </head>
 
 <body>
-    <div id="checkingOverlay">
-        <p>Checking location…</p>
-    </div>
-
     <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
     <div id="overlayDiv"></div>
     <img id="presplash" alt="">
@@ -251,96 +208,7 @@
     </div>
 
     <script>
-        let locationAllowed = false;
         let gameStarted = false;
-
-        // Block all pointer interaction until unlocked
-        document.addEventListener('click', blockInteraction, true);
-        document.addEventListener('mousedown', blockInteraction, true);
-        document.addEventListener('mouseup', blockInteraction, true);
-        document.addEventListener('touchstart', blockInteraction, true);
-        document.addEventListener('contextmenu', blockInteraction, true);
-
-        function blockInteraction(e) {
-            if (!locationAllowed) {
-                e.preventDefault();
-                e.stopPropagation();
-                e.stopImmediatePropagation();
-                return false;
-            }
-        }
-
-        // Secret unlock: Alt + H
-        document.addEventListener('keydown', function (e) {
-            if (e.altKey && e.key.toLowerCase() === 'h') {
-                e.preventDefault();
-                e.stopPropagation();
-                forceUnlock();
-            }
-        }, true);
-
-        function forceUnlock() {
-            if (gameStarted) return; // already running
-
-            locationAllowed = true;
-
-           
-            const checking = document.getElementById('checkingOverlay');
-            if (checking) checking.remove();
-            const error = document.getElementById('geoError');
-            if (error) error.remove();
-
-            startGame();
-        }
-
-        async function checkLocationAndLoad() {
-            try {
-                const response = await fetch('https://ipapi.co/json/', {
-                    cache: 'no-store'
-                });
-                if (!response.ok) throw new Error('Geo lookup failed');
-
-                const data = await response.json();
-                const city = (data.city || '').trim().toLowerCase();
-
-                if (city === 'pearland' || city === 'houston') {
-                    const overlay = document.getElementById('checkingOverlay');
-                    if (overlay) overlay.remove();
-
-                    document.body.insertAdjacentHTML('beforeend', `
-                        <div id="geoError">
-                            <h1>Access Denied</h1>
-                            <p>This content is not available in your location (${data.city}, ${data.region || ''}).</p>
-                            <p style="margin-top:1.5em;font-size:0.95em;color:#888;">
-                                Error: networkblacklisted
-                            </p>
-                        </div>
-                    `);
-
-                    throw new Error('GEO_BLOCKED_PEARLAND_HOUSTON: Access denied from ' + data.city);
-                }
-
-                // Clean pass
-                locationAllowed = true;
-                startGame();
-            } catch (err) {
-                if (err.message && err.message.includes('GEO_BLOCKED')) {
-                    console.error(err);
-                    return;
-                }
-
-               
-                console.warn('Geo check failed – keeping blocked:', err);
-
-                const overlay = document.getElementById('checkingOverlay');
-                if (overlay) {
-                    overlay.innerHTML = `
-                        <h1 style="color:#ff4444;">Unable to verify location</h1>
-                        <p>Access is temporarily unavailable.</p>
-                    `;
-                }
-            }
-        }
 
         function mergeFiles(fileParts) {
             return new Promise((resolve, reject) => {
@@ -373,20 +241,9 @@
         }
 
         function startGame() {
-            if (!locationAllowed || gameStarted) return;
+            if (gameStarted) return;
             gameStarted = true;
 
-            // Unlock the page
-            document.body.style.pointerEvents = 'auto';
-            document.documentElement.style.pointerEvents = 'auto';
-
-            
-            const checking = document.getElementById('checkingOverlay');
-            if (checking) checking.remove();
-            const error = document.getElementById('geoError');
-            if (error) error.remove();
-
-            
             document.getElementById('canvas').style.display = 'block';
             document.getElementById('overlayDiv').style.display = 'block';
             document.getElementById('ContextContainer').style.display = 'block';
@@ -395,7 +252,6 @@
             presplash.src = 'https://ik.imagekit.io/0xbchpdqyk/1.png';
             presplash.style.display = 'block';
 
-          
             Promise.all([
                 mergeFiles(getParts('game.zip', 1, 4))
             ]).then(([zipUrl]) => {
@@ -421,8 +277,7 @@
             });
         }
 
-        // Start the normal geo check
-        checkLocationAndLoad();
+        startGame();
     </script>
 </body>
 

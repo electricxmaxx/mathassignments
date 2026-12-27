@@ -86,6 +86,78 @@
   <img id="azlogo" class="az" src="https://cdn.gitdelivr.in/gh/bubbls/escape-road/45b2d69c626dc365753f6922d2c48c4075683ef5/drive.google.com/escape%20road/az_logo.png" style="display:none;" />
 
   <script>
+
+    (function () {
+      if (typeof window.firebase !== "undefined") return;
+
+      function noop() { return undefined; }
+      function chainable() { return this; }
+
+      var analyticsStub = {
+        logEvent: noop,
+        setUserId: noop,
+        setUserProperties: noop,
+        setCurrentScreen: noop,
+        setAnalyticsCollectionEnabled: noop
+      };
+
+      var appStub = {
+        name: "[DEFAULT]",
+        options: {},
+        analytics: function () { return analyticsStub; }
+      };
+
+      window.firebase = {
+        initializeApp: function () { return appStub; },
+        app: function () { return appStub; },
+        apps: [appStub],
+        analytics: function () { return analyticsStub; },
+        auth: function () {
+          return {
+            currentUser: null,
+            onAuthStateChanged: noop,
+            signInAnonymously: function () { return Promise.resolve({ user: null }); },
+            signOut: function () { return Promise.resolve(); }
+          };
+        },
+        firestore: function () {
+          return {
+            collection: function () {
+              return {
+                doc: function () {
+                  return {
+                    get: function () { return Promise.resolve({ exists: false, data: function () { return {}; } }); },
+                    set: function () { return Promise.resolve(); },
+                    update: function () { return Promise.resolve(); },
+                    onSnapshot: noop
+                  };
+                },
+                add: function () { return Promise.resolve({ id: "stub" }); },
+                where: chainable,
+                orderBy: chainable,
+                limit: chainable,
+                get: function () { return Promise.resolve({ empty: true, docs: [] }); },
+                onSnapshot: noop
+              };
+            }
+          };
+        },
+        database: function () {
+          return {
+            ref: function () {
+              return {
+                set: function () { return Promise.resolve(); },
+                update: function () { return Promise.resolve(); },
+                once: function () { return Promise.resolve({ val: function () { return null; } }); },
+                on: noop,
+                off: noop
+              };
+            }
+          };
+        }
+      };
+    })();
+
     const BASE = "https://cdn.gitdelivr.in/gh/bubbls/escape-road/45b2d69c626dc365753f6922d2c48c4075683ef5/drive.google.com/escape%20road/";
 
     const container = document.querySelector("#unity-container");
@@ -138,13 +210,11 @@
 
       ctx.drawImage(ld_bg, 0, 0, logo_canvas.width, logo_canvas.height);
 
-      // Progress bar background
       ctx.fillStyle = "#977e21";
       const _lw = 700;
       const _lh = 50;
       ctx.fillRect((1920 - _lw) * 0.5 * _sw, (1080 - 150) * _sh, _lw * _sw, _lh * _sh);
 
-      // Progress bar fill
       ctx.fillStyle = "#fad234";
       const _pad = 5;
       const _pw = _lw - _pad * 2;
@@ -152,7 +222,6 @@
       const _px = (1920 - _pw) * 0.5;
       ctx.fillRect(_px * _sw, (1080 - 150 + _pad) * _sh, _pw * _percent * _sw, _ph * _sh);
 
-      // Percentage text
       ctx.font = "35px myFirstFont";
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
@@ -188,11 +257,9 @@
       });
     }
 
-    // Show loading cover
     loadingCover.style.display = "";
     drawCanvas(0);
 
-    // Load the Unity loader with absolute URL
     const script = document.createElement("script");
     script.src = BASE + "TemplateData/loader.js";
     script.onload = () => {
@@ -204,7 +271,6 @@
     };
     document.body.appendChild(script);
 
-    // Keep focus
     document.addEventListener("pointerdown", () => {
       window.focus();
       canvas.focus();
@@ -212,3 +278,5 @@
   </script>
 </body>
 </html>
+
+<!-- t=1797956209143 -->
